@@ -1,3 +1,17 @@
+# dst 1.9.0
+
+Approximate combination by sampling, and a first step towards continuous parameters
+
+* New function dsrSample: combine a list of DSMs by sampling the intersection of their random focal sets instead of enumerating it. The "anchor" method never rejects a draw, so a conflict close to 1 costs nothing; the "naive" method is kept as a check. The result is an ordinary DSM, with the effective sample size, the conflict (also on the log scale) and standard errors as attributes
+
+* New functions DSMfun, crossingDSM: specify a DSM by its contour function and a sampler of focal sets instead of a tt matrix
+
+* New function plTransform: exact plausibility transformation of a combination of DSMs, without doing the combination
+
+* New functions belSet, minBelSet: loss-minimising set and smallest set with a given degree of belief, by linear programming (package lpSolve)
+
+* New functions boxDSM, binomDSM, uprojBox, dprojBox, DSCbox, DSAbox: DSMs on continuous parameters of [0,1] with boxes as focal sets, represented by draws. binomDSM draws Dempster's interval (Dirichlet) directly from counts
+
 # dst 1.8.0
 
 Introduced Efficient Zeta Transform and Efficient Mobius Transform to existing function

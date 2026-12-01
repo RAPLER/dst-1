@@ -27,11 +27,13 @@ Imports:
     methods,
     parallel,
     rlang,
+    stats,
     utils,
     bit,
     progress
 Suggests: 
     igraph,
+    lpSolve,
     knitr,
     rmarkdown,
     tidyverse,

@@ -1,0 +1,65 @@
+# Tests "boxDSM", "binomDSM", "uprojBox", "dprojBox", "DSCbox" and "DSAbox" functions
+context("DSMs on continuous parameters")
+library(dst)
+test_that("boxDSM", {
+  expect_error(boxDSM(lower = 0.6, upper = 0.5), "Invalid data: empty box among the focal sets.")
+  expect_error(boxDSM(lower = 0, upper = 2), "The intervals must be included in")
+  v <- boxDSM(lower = 0, upper = 1, varnames = "theta")
+  expect_s3_class(v, "DSMbox")
+  # the vacuous DSM supports nothing and contradicts nothing
+  expect_equal(as.vector(DSAbox(v, lower = 0.5)[c("p", "q", "r")]), c(0, 0, 1))
+})
+test_that("binomDSM", {
+  set.seed(11)
+  x <- binomDSM(n1 = c(theta0 = 7, theta1 = 2), n0 = c(3, 10), n = 40000)
+  expect_equal(x$varnames, c("theta0", "theta1"))
+  expect_true(all(x$lower <= x$upper))
+  # conflict removed, in closed form
+  expect_equal(x$log1mcon, -lchoose(10, 7) - lchoose(12, 2))
+  # T1 lower end is Beta(n1, n0 + 1), upper end is Beta(n1 + 1, n0)
+  r <- DSAbox(x, lower = c(theta0 = 0.5))
+  expect_equal(r[["p"]], 1 - pbeta(0.5, 7, 4), tolerance = 0.02)
+  expect_equal(r[["q"]], pbeta(0.5, 8, 3), tolerance = 0.05)
+  expect_equal(r[["p"]] + r[["q"]] + r[["r"]], 1)
+  r <- DSAbox(x, upper = c(theta1 = 0.3))
+  expect_equal(r[["p"]], pbeta(0.3, 3, 10), tolerance = 0.02)
+  expect_equal(r[["q"]], 1 - pbeta(0.3, 2, 11), tolerance = 0.05)
+  # T2 zero counts
+  y <- binomDSM(n1 = c(0, 4, 0), n0 = c(5, 0, 0), n = 100)
+  expect_true(all(y$lower[, 1] == 0) && all(y$upper[, 1] < 1))
+  expect_true(all(y$upper[, 2] == 1) && all(y$lower[, 2] > 0))
+  expect_true(all(y$lower[, 3] == 0) && all(y$upper[, 3] == 1))
+  # T3 an assertion on a quantity: a box assertion written with g gives the same result
+  r1 <- DSAbox(x, lower = c(theta0 = 0.5))
+  r2 <- DSAbox(x, g = function(th) th[, "theta0"], range = c(0.5, 1))
+  expect_equal(r1, r2)
+  # T4 theta0 > theta1: p + q + r = 1 and p is large with these counts
+  r <- DSAbox(x, g = function(th) th[, "theta0"] - th[, "theta1"], range = c(0, 1))
+  expect_equal(r[["p"]] + r[["q"]] + r[["r"]], 1)
+  expect_gt(r[["p"]], 0.95)
+})
+test_that("DSCbox", {
+  set.seed(12)
+  x <- binomDSM(n1 = c(theta = 3), n0 = 1, n = 60000)
+  y <- binomDSM(n1 = c(theta = 2), n0 = 2, n = 60000)
+  xy <- DSCbox(x, y)
+  # T1 the combination is the DSM of the pooled counts (5, 3)
+  r <- DSAbox(xy, lower = 0.5)
+  expect_equal(r[["p"]], 1 - pbeta(0.5, 5, 4), tolerance = 0.03)
+  expect_equal(r[["q"]], pbeta(0.5, 6, 3), tolerance = 0.05)
+  # T2 the conflict accumulates on the log scale
+  expect_equal(xy$log1mcon, -lchoose(8, 5), tolerance = 0.02)
+  expect_lt(xy$ess, 60000)
+  # T3 DSMs on different parameters are extended first; no conflict is added
+  z <- binomDSM(n1 = c(other = 1), n0 = 1, n = 60000)
+  xz <- DSCbox(x, z)
+  expect_equal(xz$varnames, c("theta", "other"))
+  expect_equal(nrow(xz$lower), 60000)
+  expect_equal(xz$log1mcon, x$log1mcon + z$log1mcon)
+  expect_equal(dprojBox(xz, "theta")$lower, x$lower)
+  expect_equal(uprojBox(x, c("theta", "other"))$upper[, "other"], rep(1, 60000))
+  # T4 total conflict in the sample
+  a <- boxDSM(lower = 0, upper = 0.2, varnames = "theta")
+  b <- boxDSM(lower = 0.5, upper = 1, varnames = "theta")
+  expect_error(DSCbox(a, b), "All the draws are in conflict.")
+})
