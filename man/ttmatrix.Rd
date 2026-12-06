@@ -7,7 +7,7 @@
 ttmatrix(x, sparse = "no")
 }
 \arguments{
-\item{x}{A list of names}
+\item{x}{A list of names  ending by the list of possible values of the frame.}
 
 \item{sparse}{= c("yes","no") whether to use sparse matrix. Default = "no".}
 }

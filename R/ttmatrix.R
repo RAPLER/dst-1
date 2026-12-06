@@ -1,6 +1,6 @@
 #' Construct a description matrix from a list of subsets names.
 #' 
-#' @param x A list of names
+#' @param x A list of names  ending by the list of possible values of the frame.
 #' @param sparse = c("yes","no") whether to use sparse matrix. Default = "no".
 #' @return ttmat A corresponding logical description matrix 
 #' @author Claude Boivin
