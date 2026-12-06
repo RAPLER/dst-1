@@ -1,5 +1,5 @@
 ---
-title: "Introduction to Dempster-Shafer Calculus with the dst package"
+title: "Introduction to Dempster-Shafer Calculus"
 author: "Claude Boivin^[Retired Statistician, Stat.ASSQ]"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
@@ -11,9 +11,9 @@ vignette: >
 
 ```{r setup, include = FALSE}
 #
-# devtools::load_all(".") # only used in place of dst when testing with R-devel
+devtools::load_all(".") # only used in place of dst when testing with R-devel
 # attach package dst
-library(dst) 
+# library(dst) 
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
@@ -21,18 +21,18 @@ knitr::opts_chunk$set(
 ```
 
 ## 1. Introduction
-In this vignette, we use an simple example to show how to use the package *dst* to learn the basics of Dempster-Shafer Calculus, also known by the name "belief Functions" given by Glenn Shafer in his book "A Mathematical Theory of Evidence"^[Shafer, G., (1976). A Mathematical Theory of Evidence. Princeton University Press, Princeton, New Jersey. 297 pp.].
+In this vignette, we use simple examples from Genetics to show how to use the package *dst* to learn the basics of Dempster-Shafer Calculus, also known by the name "belief Functions" given by Glenn Shafer in his book "A Mathematical Theory of Evidence"^[Shafer, G., (1976). A Mathematical Theory of Evidence. Princeton University Press, Princeton, New Jersey. 297 pp.].
 
 We have adopted  the terminology proposed by Dempster in his 2007 paper "The Dempster-Shafer calculus for statisticians"^[A. P. Dempster, The Dempster-Shafer calculus for statisticians, Int. J. Approx. Reason. (2008), pp 365-377]. See also chapter 14 of the Handbook of Bayesian, Fiducial, and Frequentist Inference^[Handbook of Bayesian, Fiducial, and Frequentist Inference, edited by James Berger, Xiao-Li Meng, Nancy Reid, and Min-ge Xie, Boca Raton, FL: Chapman & Hall/CRC Press, 2024, xiii + 405 pp.,] by R. Gong.
 
-Following Dempster, we summarize a Dempster-Shafer analysis by this representation:
+Following Dempster, we summarize a Dempster-Shafer Analysis by this representation:
       DSA = (SSR + DSM) x DSC, where
       
       SSR means State Space Representation,
       DSM: Dempster-Shafer Model,
       DSC: Dempster-Shafer Computation.
 
-These are the building blocks of a Dempster-Shafer Analysis or DSA. The package uses these acronyms.
+These are the building blocks of Dempster-Shafer Calculus. The package uses these acronyms.
 
 1.1. We use function *SSR* to specify a State Space Representation, that is a set of possible states of say a situation or variable *A* under study. We can consider one or more variables *A*, *B*, etc., and define a SSR for each one. These SSR's can then be joined to obtain a multidimensional representation of the world under study. The goal of the study being to find which state is the true state.
 
@@ -43,6 +43,7 @@ These are the building blocks of a Dempster-Shafer Analysis or DSA. The package 
 2. the degree of support against the hypothesis, noted *q*;
 3. the degree of uncommitted support *r*;
 4. the degree of non contradiction of the hypothesis, noted plau (plausibility).
+5. the ratio of plausibility of the hypothesis (plau) vs the plausibility of its contrary (1-p).
 Notice that
 
 $r = 1 -p - q$;
@@ -66,13 +67,13 @@ $plau(A)= 1 - q(A)$.
 - coarsen a state space with function *truncateDSM*;
 - print a DSM (function *printDSM*).
 
-## 2. A tour of the package with a small example from genetics
+## 2. A tour of the package with an example from Genetics
 
 ---------TODO: Exposition of the example
 
 ### 2.1 State Space Representations of data and constraints
 
-We have four individuals with four SNP's.
+We have a file of four individuals/records. Each record is described with four boolean variables called SNP's, for "Single‑nucleotide polymorphisms". The two first records are from patients who survived some disease. The two other records are from patients who did not survive.
 
 -------TODO Here a table to do  with Latex
 
@@ -86,14 +87,14 @@ Case 3: 0 0 0  0 1
 
 Case 4: 0 0 1  0 0
 
-In addition, we have a fifth variable *Z* of the names of the SNP's. We want to find if one SNP distinguishes from others
+We are interested in finding if one SNP stands out from the others. To this end, we add a variable Z containing the names of the SNPs.
 
-Using function SSR, we define the necessary univariate state spaces.
+Firstly, we do a data transformation to reduce the computation burden. When $Y = 0$, we take the negation of the X vector, denoted $\neg X$. Hence variable *Y* don't need to be included in the relation between the vector of SNPs' *X* and variable *Z*, since it becomes a constant.
+
+Moreover, we only need to establish  a direct relation between the SNPs' and the variable Z to obtain a "OR" strategy for a single SNP. Take case 1 for example. It has SNPs' 1 and 2. so we put a weight  $\rho$ on these SNPs', which tell us  the SNP of interest could be SNP1 or SNP2. In this example, we use a value of 0.5 of $\rho$ to illustrate the computations. We can use any value in the open interval (0,1) without loss of generality.
+
+We start by using function SSR to define all the necessary univariate state spaces.
 With function DSM, we specify the respective univariate DSM of each individual.
-
-Firstly, we do a data transformation to reduce the computation burden. When $Y = 0$, we take the negation of the X vector, denoted $\neg X$. Hence variable *Y* don't need to be include in the relation between the vector of SNPs' *X* and variable *Z*.
-
-Moreover, we only need to establish  a direct relation between the SNPs' and the variable Z to obtain a "OR" strategy for a single SNP. Take case 1 for example. It has SNPs' 1 and 2. so we put a weight  $\rho$ on these SNPs', which tell us  the SNP of interest could be SNP1 or SNP2. 
 
 ```{r, state_space01,echo = TRUE, warning=FALSE}
 # cat("Function SSR is used to define the State space representation of the Attribute Z","\n" )
@@ -112,7 +113,7 @@ printDSM(ctrl1)
 ctrl2<- DSM(tt = matrix(c(1,0,1,1,rep(1,4)), ncol=4, byrow=TRUE), m= c(0.5, 0.5), ssr = ss_Z)
 printDSM(ctrl2)
 ```
- Combining the four undividuals with Dempster rule wil give the result
+ Combining the four individuals with Dempster rule wil give the result
  
 ```{r combine01, echo = TRUE, warning=FALSE}
 comb1 <- DSC(case1, case2, use_ssnames = TRUE)
@@ -122,7 +123,7 @@ printDSM(comb2)
 comb <-  DSC(comb1, comb2, use_ssnames = TRUE)
 printDSM(comb)
 #
-nor_comb <- normalize(comb)
+nor_comb <- dst::normalize(comb)
 printDSM(nor_comb)
 ```
 
@@ -130,6 +131,799 @@ We can now proceed to a Dempster-Shafer Analysis of the result, using function D
 
 ```{r DS_Analysis01, echo = TRUE, warning=FALSE}
 round(DSA(nor_comb), digits = 2)
-cat("Analysing single SNPs only","\n")
+cat("Analyzing single SNPs only","\n")
 round(DSA(nor_comb, h = diag(1,4)), digits = 2)
+cat("\n")
+cat("compute the probability distribution of the singletons","\n")
+PT(nor_comb)
 ```
+
+## 3. The graphical belief network behind the example from genetics
+
+We take a smaller example with three SNPs' to show the way from the individual's data to the combination of SNPs'.
+
+Let'say we have these data from $n=3$ individuals and $m=3$ SNPs'.
+TODO: Table
+
+Y	  X1	X2	X3
+1	  1 	1	  0
+0	  1	  0	  0
+1	  1	  0	  0
+
+We want to test the following relation between Y and the SNPs', namely
+
+$Y_n = X_{nZ}$.
+
+For the individual who died (Y=0), we do the data transformation $\neg Y$ and $\neg X$ accordingly
+
+To do this, we must specify four univariate SSR. This will allow us to up-project each variable in a multivariate state space representation of the world under study, 
+$SSY_n = \prod(X1, X2, X3, Z)_n$.
+
+```{r, state_space31, echo = TRUE, warning=FALSE}
+# cat("Function SSR is used to define the State space representation of the Attributes X1,, X2, X3, Z","\n" )
+# cat("Attribute X1-X3", "\n")
+ss_X1 <- SSR(varnames = "X1", idvar = 1, size = 2, cnames = c("x11", "x10"))
+# 
+ss_X2 <- SSR(varnames = "X2", idvar = 2, size = 2, cnames = c("x21", "x20"))
+#
+ss_X3 <- SSR(varnames = "X3", idvar = 3, size = 2, cnames = c("x31", "x30"))
+#
+# 
+ss_Z <- SSR(varnames = "Z", idvar = 4, size = 3, cnames = c("X1", "X2", "X3"))
+```
+
+We can now specify the DSMs' representing the SNPs' (data) of a first  patient and obtain the graphical network which shows how we go from the SNPs'to the variable Z.
+
+```{r, DSM31, echo = TRUE, warning=FALSE}
+# cat("Function DSM is used to specify the subsets of the attribute X1, X2, X3 that have a positive weight of one (the data)","\n")
+# cat("Attribute X1", "\n")
+X1 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X1)
+printDSM(X1)
+# 
+# cat("Attribute X2", "\n")
+# cat("Attribute X3", "\n")
+X2 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X2)
+printDSM(X2)
+#
+# cat("Attribute Y", "\n")
+X3 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X3)
+printDSM(X3)
+```
+We encode the description matrix of the relation we wish to study into a joint DSM named *rel_XZ*. 
+
+Firstly, we construct complete disjunctive form of the boolean matrix which represent the relation $Y=X_Z$:
+
+  $(X1 =  1 \land Z ="X1") \lor (X2 = 1 \land Z = "X2") \lor (X3 = 1 \land Z = "X3")$.
+
+```{r, Data31, echo = TRUE, warning=FALSE}
+variables <- list(
+  X1 = c("x11", "x10"),
+  X2 = c("x21", "x20"),
+  X3 = c("x31", "x30"),
+  Z = c("X1", "X2", "X3")
+)
+# Relation: 
+relation <- function(vals) {
+  (vals$X1 ==  "x11" && vals$Z =="X1") | (vals$X2 == "x21" && vals$Z == "X2") | (vals$X3 == "x31" && vals$Z == "X3")
+}  
+# Generate table using the utility functionn btgen
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+L1_3SNP <- cdTable(table, variables = variables, row_Names = TRUE)
+print(L1_3SNP)
+```
+Next, we define the joint DSM of this relation and we put an arbitrary mass value of 0.5 onto this DSM.
+
+```{r, state_space32, echo = TRUE, warning=FALSE}
+# cat("State space represemtation of the product space","\n")
+ss_XZ <- list(ss_X1, ss_X2, ss_X3,ss_Z)
+cat("Constraint in the product space X1 x X2 x X3 x Y x Z","\n")
+# 1. define the tt matrix rel_XYZ_tt, which encodes the subset S
+# The boolean table rel_XYZ is already in the data folder of the package
+# rel_XYZ_tt <- rbind(as.matrix(rel_XYZ), rep(1,11) )
+rel_XZ_tt <- L1_3SNP
+# 2. define the spec matrix. 
+# Here we have one subset of 24 elements
+# 
+rel_XZ_spec <- matrix(c(rep(1,12),2,rep(0.5,12), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+rel_XZ<-  jointDSM(tt = rel_XZ_tt, spec = rel_XZ_spec, ssrlist = ss_XZ, relnb = 1)
+printDSM(rel_XZ)
+#
+```
+
+### The Hypergraph
+```{r, label = 'hg2', echo=FALSE, fig.show='hold', fig_caption: yes,  message=FALSE}
+if (requireNamespace("igraph", quietly = TRUE) ) {
+  library(igraph)
+  cat("Encode pieces of evidence and relations with an incidence matrix","\n")
+  N <- 4 # 5 variables
+  ev_X1 <- 1*1:N %in% X1$infovar[,1]
+  ev_X2 <- 1*1:N %in% X2$infovar[,1]
+  ev_X3 <- 1*1:N %in% X3$infovar[,1]
+#  ev_Y <- 1*1:N %in% Y$infovar[,1]
+  R_XZ <- 1*1:N %in% rel_XZ$infovar[,1]
+  #
+  # the incidence matrix
+  gen_hgm <- matrix(c(ev_X1, ev_X2, ev_X3, R_XZ), ncol = 4, dimnames = list(c("X1", "X2", "X3", "Z"), c("ev_X1", "ev_X2", "ev_X3", "R_XZ")))
+  cat("The incidence matrix of the Hypergraph","\n")
+  print(gen_hgm)
+  #
+  cat("information on variables necessary for the Peeling algorithm","\n")
+  gen_vars1 <- c(rel_XZ$valuenames)
+  gen_vars <- rbind(rel_XZ$infovar)
+  gen_var_names <-names(gen_vars1)
+  rownames(gen_vars) <- gen_var_names
+  gen_rel_names <- c("X1", "X2", "X3", "rel_XZ")
+  #
+  # infos on relations
+  gen_data_names <- c("X1", "X2", "X3", "Z", "R_XZ")
+  gen <- list(gen_hgm, gen_var_names, gen_data_names)
+  print(gen)
+  #
+  ## The graph structure of the problem
+  #
+  library(igraph)
+  gen_hg <- graph_from_biadjacency_matrix(incidence = gen_hgm, directed = FALSE, multiple = FALSE, weighted = NULL,add.names = NULL)
+  V(gen_hg)
+  # Show variables as circles, relations and evidence as rectangles
+ V(gen_hg)$shape <- c("circle", "crectangle")[V(gen_hg)$type+1]
+ V(gen_hg)$label.cex <- 0.6
+ V(gen_hg)$label.font <- 2
+  # render graph
+  plot(gen_hg, vertex.label = V(gen_hg)$name, vertex.size=(12+6*V(gen_hg)$type)*2,  sub="Example from genetics")
+  ##
+  #
+  cat("\n")
+}
+```
+
+
+### Marginalization using the peeling algorithm for the first patient.
+
+2. Incidence matrix of the graph (nodes and edges)
+```{r Print incidence matrix_31,  echo = FALSE, warning=FALSE}
+cat("Row names are variables names (nodes).","\n")
+cat("Column names are for pieces of evidence and relations (edges).","\n")
+cat("Incidence matrix of the hypergraph","\n")
+print(gen_hgm)
+```
+
+It is not necessary to up-project each single variable to the product space (joint SSR) $\prod(X1, X2, X3, Z)$. Given the structure of the incidence matrix of the hypergraph, we up-project only a first variable (say X1) to the product space.The up-projected X1 is combined with  *rel_XZ*, which has the effect of transferring its information to the joint DSM. Then we can marginalize to  a smaller product space $\prod(X2, X3, Z)$ by dropping X1.
+
+The process (up-projecting, combination, mmarginalization) is repeated until only the variable of interest *Z* remain. 
+Here is the peeling step by step.
+
+```{r peeling_gen1, echo = FALSE, warning=FALSE}
+ Patient1 <- peeling(vars_def = gen_vars1, hgm = gen_hgm,
+  hg_rel_names = gen_rel_names, elim_order = 1:4, verbose = TRUE)
+```
+We can now do a Dempster-Shafer Analysis of the result *Patient1*
+
+```{r DSA_gen1, echo = FALSE, warning=FALSE}
+cat("Which SNP?","\n")
+DSA(Patient1)
+cat("\n")
+cat("probability distribution of SNPs","\n")
+PT(Patient1)
+```
+
+### Marginalization  for the second patient
+
+Data for patient 2 is:
+X1=1, X2=0, X3=0, Y=0
+
+We Define the DSM's accordingly. Since Y = 0, we take the opposite of the SNPs' values (0, 1, 1).
+We could also enter the result of Patient 1 as evidence for Z. It would add an evidence edge to the node *Z* of the hypergraph. Here we choose to keep the result of each patient and combine them after.
+
+```{r, state_space23, echo = TRUE, warning=FALSE}
+cat("Function DSM is used to specify the subsets of the attribute X1, X2, X3, Y for Patient 2","\n")
+# cat("Attribute X1", "\n")
+X1 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X1)
+printDSM(X1)
+# 
+# cat("Attribute X2", "\n")
+X2 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X2)
+printDSM(X2)
+#
+X3 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X3)
+printDSM(X3)
+#
+```
+Peeling of patient 2
+
+```{r peeling_gen2, echo = FALSE, warning=FALSE}
+ Patient2 <- peeling(vars_def = gen_vars1, hgm = gen_hgm,
+  hg_rel_names = gen_rel_names, elim_order = 1:4, verbose = FALSE)
+```
+We can now do a Dempster-Shafer Analysis of *Patient2*
+
+```{r DSA_gen2, echo = FALSE, warning=FALSE}
+DSA(Patient2)
+```
+Now we combinee the two patients
+
+```{r DSC_gen, echo = FALSE, warning=FALSE}
+Patients12 <- DSC(Patient1, Patient2)
+DSA(Patients12)
+cat("\n")
+cat("DSA of Singletons","\n")
+DSA(Patients12, h=diag(1,3))
+cat("\n")
+cat("probability distribution of SNPs","\n")
+PT(Patients12)
+```
+
+### Marginalization  for a third patient
+
+Data for patient 3 is:
+X1=1, X2=0, X3=0, Y=1
+
+We Define the DSM's acordingly.
+We could also enter the result of Patients 1+2 as evidence for Z. It would add an evidence edge to the node *Z* of the hypergraph. Here we choose to keep the result of each patient and combine them after.
+
+```{r, state_space24, echo = TRUE, warning=FALSE}
+cat("Function DSM is used to specify the subsets of the attribute X1, X2, X3, Y for Patient 3","\n")
+# cat("Attribute X1", "\n")
+X1 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X1)
+printDSM(X1)
+# 
+# cat("Attribute X2", "\n")
+X2 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X2)
+printDSM(X2)
+#
+X3 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X3)
+printDSM(X3)
+#
+```
+Peeling of patient 3
+
+```{r peeling_gen3, echo = FALSE, warning=FALSE}
+ Patient3 <- peeling(vars_def = gen_vars1, hgm = gen_hgm,
+  hg_rel_names = gen_rel_names, elim_order = 1:4, verbose = FALSE)
+```
+We can now do a Dempster-Shafer Analysis of *Patient3*
+
+```{r DSA_gen3, echo = FALSE, warning=FALSE}
+DSA(Patient3)
+DSA(Patient3, h=diag(1,3))
+```
+Now, if we combine the three patients, we can have contradiction.
+
+```{r DSC_gen3, echo = FALSE, warning=FALSE}
+Patients123 <- DSC(Patients12, Patient3)
+# if ((Patients123$con != 0) == TRUE) {
+if (sum((apply(Patients123$tt, 1, sum)) == 0) > 0) {
+    row_m_empty <- match(1:nrow(Patients123$tt), apply(Patients123$tt, 1, sum) == 0)
+    row_m_empty <- row_m_empty[1]
+    if (!is.na(row_m_empty)) {
+      if (Patients123$spec[row_m_empty,2] > 0.000001) {
+  Patients123 <- dst::normalize(Patients123)
+      }
+    }
+}
+DSA(Patients123)
+cat("\n")
+cat("DSA on singletons only","\n")
+DSA(Patients123, h=diag(1,3))
+cat("Probability distribution of the singletons")
+PT(Patients123)
+```
+
+## 4. Back to the four SNP's example with a search for two SNP's
+
+In addition to the four variables X1-X4 and Y, we now add two variables $Z_1$ and $Z_2$. We want to find if there is two SNPs different from others, not just one.
+
+We would have a complex relation between the X variables and $Z_1$ and  $Z_2$, hence a larger description matrix to encode. AS an example, we encode an OR relation $Y=X_{Z1}\lor X_{Z2}$ into a joint DSM into the state space of X1, X2, X3, X4, $Z_1$ and $Z_2$.
+
+We keep the data transformation of the *Y* variable. If $Y = 0$, we take the negation of the X vector, denoted $\neg X$. Hence variable *Y* don't need to be included in the relation between the vector of SNPs' *X* and variable *Z*, since it becomes a constant.
+
+We show here how to obtain the complete disjunctive form of the boolean matrix which represent the relation $Y=X_{Z1}\lor X_{Z2}$.
+ 
+
+```{r, Data41, echo = TRUE, warning=FALSE}
+# Variables
+variables <- list(
+  X1 = c(1, 0),
+  X2 = c(1, 0),
+  X3 = c(1, 0),
+  X4 = c(1, 0),
+  Z1 = c("X1", "X2", "X3", "X4"),
+  Z2 = c("X1", "X2", "X3", "X4")
+)
+#
+# Relation: 
+relation <- function(vals) {
+((vals$X1 ==  1 && vals$Z1 =="X1") && (vals$X1 ==  1 && vals$Z2 =="X1") ) |
+((vals$X1 ==  1 && vals$Z1 =="X1") && (vals$X2 ==  1 && vals$Z2 =="X2") ) |
+((vals$X1 ==  1 && vals$Z1 =="X1") && (vals$X3 ==  1 && vals$Z2 =="X3") ) |
+((vals$X1 ==  1 && vals$Z1 =="X1") && (vals$X4 ==  1 && vals$Z2 =="X4") ) |
+((vals$X2 ==  1 && vals$Z1 =="X2") && (vals$X1 ==  1 && vals$Z2 =="X1") ) |
+((vals$X2 ==  1 && vals$Z1 =="X2") && (vals$X2 ==  1 && vals$Z2 =="X2") ) |
+((vals$X2 ==  1 && vals$Z1 =="X2") && (vals$X3 ==  1 && vals$Z2 =="X3") ) |
+((vals$X2 ==  1 && vals$Z1 =="X2") && (vals$X4 ==  1 && vals$Z2 =="X4") ) |
+((vals$X3 ==  1 && vals$Z1 =="X3") && (vals$X1 ==  1 && vals$Z2 =="X1") ) |
+((vals$X3 ==  1 && vals$Z1 =="X3") && (vals$X2 ==  1 && vals$Z2 =="X2") ) |
+((vals$X3 ==  1 && vals$Z1 =="X3") && (vals$X3 ==  1 && vals$Z2 =="X3") ) |
+((vals$X3 ==  1 && vals$Z1 =="X3") && (vals$X4 ==  1 && vals$Z2 =="X4") ) |
+((vals$X4 ==  1 && vals$Z1 =="X4") && (vals$X1 ==  1 && vals$Z2 =="X1") ) |
+((vals$X4 ==  1 && vals$Z1 =="X4") && (vals$X2 ==  1 && vals$Z2 =="X2") ) |
+((vals$X4 ==  1 && vals$Z1 =="X4") && (vals$X3 ==  1 && vals$Z2 =="X3") ) |
+((vals$X4 ==  1 && vals$Z1 =="X4") && (vals$X4 ==  1 && vals$Z2 =="X4") )
+  }
+# Generate table using the utility functionn btgen
+table_X1_X4 <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+L2_4SNP <- cdTable(bt=table_X1_X4, variables = variables, row_Names = TRUE)
+shape(L2_4SNP)
+cat("This is a large table, hence we don't print it but a few rows","\n")
+print(L2_4SNP[1:8,])
+```
+
+We define the state spaces of X1 to X4 and the two variables Z1 and Z2
+Next, we define the joint DSM of this relation and we put an arbitrary mass value of 0.5 onto this DSM.
+
+```{r, state_space42, echo = TRUE, warning=FALSE}
+# cat("State space representation of the product space","\n")
+ss_X1 <- SSR(varnames = "X1", idvar = 1, size = 2, cnames = c(1,0))
+# 
+ss_X2 <- SSR(varnames = "X2", idvar = 2, size = 2, cnames = c(1,0))
+#
+ss_X3 <- SSR(varnames = "X3", idvar = 3, size = 2, cnames = c(1,0))
+#
+ss_X4 <- SSR(varnames = "X4", idvar = 4, size = 2, cnames = c(1,0) )
+#
+ss_Z1 <- SSR(varnames = "Z1", idvar = 5, size = 4, cnames = c("X1", "X2", "X3", "X4"))
+ss_Z2 <- SSR(varnames = "Z2", idvar = 6, size = 4, cnames = c("X1", "X2", "X3", "X4"))
+ss_XZ1Z2 <- list(ss_X1, ss_X2, ss_X3, ss_X4, ss_Z1, ss_Z2)
+cat("Constraint in the product space X1 x X2 x X3 x X4 x Z1 x Z2","\n")
+# 1. define the tt matrix rel_XZ1Z2_tt, which encodes the subset S
+# 
+rel_XZ1Z2_tt <- L2_4SNP
+# 2. define the spec matrix. 
+# Here we have one subset of 24 elements
+# 
+rel_XZ1Z2_spec <- matrix(c(rep(1,(nrow(L2_4SNP)-1)),2,rep(0.5,(nrow(L2_4SNP)-1)), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+rel_XZ1Z2<-  jointDSM(tt = rel_XZ1Z2_tt, spec = rel_XZ1Z2_spec, ssrlist = ss_XZ1Z2, relnb = 1)
+# printDSM(rel_XZ1Z2)
+#
+```
+
+### 4.1 The Hypergraph of the first patient
+
+The data of the first record of our database are:
+Y = 1,
+X1 = 1,
+X2 = 1,
+X3 = 0,
+X4 = 0.
+We encode data in their DSM and the Hypergraph.
+
+```{r, DSM41, echo = TRUE, warning=FALSE}
+# cat("Function DSM is used to specify the subsets of the attribute X1, X2, X3 that have a positive weight of one (the data)","\n")
+# cat("Attribute X1", "\n")
+X1 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X1)
+printDSM(X1)
+# 
+# cat("Attribute X2", "\n")
+# cat("Attribute X3", "\n")
+X2 <- DSM(tt = matrix(c(1,0,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X2)
+printDSM(X2)
+#
+# cat("Attribute Y", "\n")
+X3 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X3)
+printDSM(X3)
+X4 <- DSM(tt = matrix(c(0,1,1,1), ncol=2, byrow=TRUE), m= c(1, 0), ssr = ss_X4)
+printDSM(X4)
+```
+
+
+
+
+```{r, label = 'hg4', echo=FALSE, fig.show='hold', fig_caption: yes,  message=FALSE}
+if (requireNamespace("igraph", quietly = TRUE) ) {
+  library(igraph)
+  cat("Encode pieces of evidence and relations with an incidence matrix","\n")
+  N <- 6 # 5 variables
+  ev_X1 <- 1*1:N %in% X1$infovar[,1]
+  ev_X2 <- 1*1:N %in% X2$infovar[,1]
+  ev_X3 <- 1*1:N %in% X3$infovar[,1]
+  ev_X4 <- 1*1:N %in% X4$infovar[,1]
+  R_XZ1Z2 <- 1*1:N %in% rel_XZ1Z2$infovar[,1]
+  #
+  # the incidence matrix
+  gen_hgm <- matrix(c(ev_X1, ev_X2, ev_X3, ev_X4, R_XZ1Z2), ncol = 5, dimnames = list(c( "X1","X2","X3","X4", "Z1", "Z2"), c("ev_X1", "ev_X2", "ev_X3", "ev_X4", "R_XZ1Z2")))
+  cat("The incidence matrix of the Hypergraph","\n")
+  print(gen_hgm)
+  #
+  cat("information on variables necessary for the Peeling algorithm","\n")
+  gen_vars1 <- c(rel_XZ1Z2$valuenames)
+  gen_vars <- rbind(rel_XZ1Z2$infovar)
+  gen_var_names <-names(gen_vars1)
+  rownames(gen_vars) <- gen_var_names
+  gen_rel_names <- c("X1", "X2", "X3", "X4", "rel_XZ1Z2")
+  #
+  # infos on relations
+  gen_data_names <- c("X1", "X2", "X3", "X4", "Z1", "Z2", "R_XZ1Z2")
+  gen <- list(gen_hgm, gen_var_names, gen_data_names)
+  print(gen)
+  #
+  ## The graph structure of the problem
+  #
+  library(igraph)
+  gen_hg <- graph_from_biadjacency_matrix(incidence = gen_hgm, directed = FALSE, multiple = FALSE, weighted = NULL,add.names = NULL)
+  V(gen_hg)
+  # Show variables as circles, relations and evidence as rectangles
+ V(gen_hg)$shape <- c("circle", "crectangle")[V(gen_hg)$type+1]
+ V(gen_hg)$label.cex <- 0.6
+ V(gen_hg)$label.font <- 2
+  # render graph
+  plot(gen_hg, vertex.label = V(gen_hg)$name, vertex.size=(12+6*V(gen_hg)$type)*2,  sub="Example from genetics")
+  ##
+  #
+  cat("\n")
+}
+cat("\n")
+```
+
+### 4.2 Marginalization using the peeling algorithm for the first patient.
+
+2. Incidence matrix of the graph (nodes and edges)
+```{r label = 'Print41',  echo = FALSE, warning=FALSE}
+cat("Row names are variables names (nodes).","\n")
+cat("Column names are for pieces of evidence and relations (edges).","\n")
+cat("Incidence matrix of the hypergraph","\n")
+print(gen_hgm)
+```
+
+It is not necessary to up-project each single variable to the product space (joint SSR) $\prod(X1, X2, X3, Z)$. Given the structure of the incidence matrix of the hypergraph, we up-project only a first variable (say X1) to the product space.The up-projected X1 is combined with  *rel_XZ1Z2*, which has the effect of transferring its information to the joint DSM. Then we can marginalize to  a smaller product space $\prod(X2, X3,X4, Z1, Z2)$ by dropping X1.
+
+The process (up-projecting, combination, mmarginalization) is repeated until only the variables of interest *Z1* or *Z2* or both remain. 
+Here is the peeling step by step.
+
+```{r label = 'peeling_gen41', echo = FALSE, warning=FALSE}
+ Patient1 <- peeling(vars_def = gen_vars1, hgm = gen_hgm,
+  hg_rel_names = gen_rel_names, elim_order = 1:6, verbose = TRUE)
+```
+If we print the resulting DSM of the peeling, we see that the initial value $\rho = 0.5$ that we put on the relation is transferred to variable *Z1* of the record *Patient1*. One could try the marginalization to *Z2* instead of *Z1*. The result will be the same.
+
+```{r DSA_gen42, echo = FALSE, warning=FALSE}
+cat("Which SNP for Patient1?","\n")
+printDSM(Patient1)
+cat("\n")
+```
+
+### 4.3 Search for two SNPs
+
+ We could repeat the peeling of the hypergraph with the data of each record as new input (Patient2, Control1, Control2) to obtain the same DSM's as those defined in section 2.1. Hence it shows the rationale behind the procedure done at section 2.1.
+ 
+However, the result will change if we put a constraint on the relation between Z1 and Z2. For example, we could search for two different SNP's, not just one. This  will be done by the encoding of the following relation
+ 
+We encode the description matrix of the relation we wish to study into a joint DSM named *rel_Z1Z2*. 
+
+Firstly, we construct complete disjunctive form of the boolean matrix which represent the relation
+
+  $(Z1 \ne Z2$, with mass = one.
+
+```{r, label = DSM43,  echo = FALSE, warning=FALSE}
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+cat("State Space Representation","\n")
+ss_Z1 <- SSR(varnames = "Z1", idvar = 1, size = 4, cnames = 1:4)
+ss_Z2 <- SSR(varnames = "Z2", idvar = 2, size = 4, cnames = 1:4)
+ss_Z1Z2 <- list(ss_Z1, ss_Z2)
+#
+cat("tt matrix of the relation Z1 != Z2","\n")
+# The variables
+variables <- list(
+  Z1 = 1:4,
+  Z2 = 1:4
+)
+# The Relation: 
+relation <- function(vals) {
+  (vals$Z1 != vals$Z2)
+}
+# Generate table
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+  cdtable <-cdTable(table, variables, row_Names = TRUE)
+#
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+cat("Constraint in the product space Z1 x Z2","\n")
+# 1. define the tt matrix rel_Z1Z2_tt, which encodes the subset S
+# 
+rel_Z1Z2_tt <- cdtable
+# 2. define the spec matrix. 
+# 
+rel_Z1Z2_spec <- matrix(c(rep(1,(nrow(rel_Z1Z2_tt)-1)),2,rep(1,(nrow(rel_Z1Z2_tt)-1)), 0), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+rel_Z1Z2<-  jointDSM(tt = rel_Z1Z2_tt, spec = rel_Z1Z2_spec, ssrlist = ss_Z1Z2, relnb = 2)
+cat("rel_Z1Z2","\n")
+cat("\n")
+printDSM(rel_Z1Z2)
+```
+
+As we saw in the preceding examples, we don't need to up-projec each record of data in the whole state space then down-project on Z1 or Z2. Instead, we do like in section 2.1. Hence we need to define each record as a jointDSM on Z1 x Z2 with mass value $\rho$ and combine them. 
+For Case1, we have
+($Z1 = X1  \lor Z1 = X2) \land ($Z2 = X1  \lor  Z2 = X2)$.
+
+For Case2, we have
+($Z1 = X2  \lor Z2 = X3) \land ($Z1 = X2  \lor  Z2 = X3)$.
+
+For Ctrl1, we have
+$( (Z1 = X1 ) \land (Z2 = X1  \lor  Z2 = X2 \lor  Z2 = X3) \lor ( (Z1 = X2 ) \land (Z2 = X1  \lor  Z2 = X2 \lor  Z2 = X3)  \lor ( (Z1 = X3 ) \land (Z2 = X1  \lor  Z2 = X2 \lor  Z2 = X3) )$.
+
+For Ctrl2, we have
+$( (Z1 = X1 ) \land (Z2 = X1  \lor  Z2 = X3 \lor  Z2 = X4) \lor ( (Z1 = X3 ) \land (Z2 = X1  \lor  Z2 = X3 \lor  Z2 = X4) \lor (Z1 = X4 ) \land (Z2 = X1  \lor  Z2 = X3 \lor  Z2 = X4) )$.
+
+```{r, label = DSM44,  echo = FALSE, warning=FALSE}
+cat("State Space Representation","\n")
+ss_Z1 <- SSR(varnames = "Z1", idvar = 1, size = 4, cnames = 1:4)
+ss_Z2 <- SSR(varnames = "Z2", idvar = 2, size = 4, cnames = 1:4)
+ss_Z1Z2 <- list(ss_Z1, ss_Z2)
+#
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+cat("State Space Representation already defined","\n")
+#
+cat("Encoding of Case1 in Z1 x Z2", "\n")
+cat("tt matrix of the relation Z1 != Z2","\n")
+# cat("(Z1 = 1  and Z2 = 1 or 2) or (Z1 = 2  and  Z2 = 1 or 2).","\n")
+# The variables
+variables <- list(
+  Z1 =1:4,
+  Z2 = 1:4
+)
+# The Relation: 
+relation <- function(vals) {
+ (((vals$Z1 == 1) &  ((vals$Z2 == 1) | (vals$Z2 == 2) ) ) | ((vals$Z1 == 2 ) &  ((vals$Z2 == 1) | (vals$Z2 == 2) )  ) ) 
+}
+# Generate table
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+  cdtable <-cdTable(table, variables, row_Names = TRUE)
+#
+# 1. define the tt matrix case1_Z1Z2_tt, which encodes the subset S
+# 
+case1_Z1Z2_tt <- cdtable
+# 2. define the spec matrix. 
+# 
+case1_Z1Z2_spec <- matrix(c(rep(1,(nrow(case1_Z1Z2_tt)-1)),2,rep(0.5,(nrow(case1_Z1Z2_tt)-1)), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+case1_Z1Z2<-  jointDSM(tt = case1_Z1Z2_tt, spec =case1_Z1Z2_spec, ssrlist = ss_Z1Z2, relnb = 3)
+cat("case1_Z1Z2","\n")
+cat("\n")
+printDSM(case1_Z1Z2)
+```
+Encoding Case 2.
+```{r, label = DSM45,  echo = FALSE, warning=FALSE}
+cat("State Space Representation already defined","\n")
+#
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+#
+cat("Encoding of Case2 in Z1 x Z2", "\n")
+cat("tt matrix of the relation Z1 != Z2","\n")
+cat("(Z1 = X2  and Z2 = X2 or X3) or ($Z1 = X3  and  Z2 = X2 or X3).","\n")
+# The variables
+variables <- list(
+  Z1 =1:4,
+  Z2 = 1:4
+)
+# The Relation: 
+relation <- function(vals) {
+ (((vals$Z1 == 2) & ((vals$Z2 == 2) | (vals$Z2 == 3) ) ) | ((vals$Z1 == 3 ) &  ((vals$Z2 == 2) | (vals$Z2 == 3) ) ) ) 
+}
+# Generate table
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+  cdtable <-cdTable(table, variables, row_Names = TRUE)
+#
+# 1. define the tt matrix case1_Z1Z2_tt, which encodes the subset S
+# 
+case2_Z1Z2_tt <- cdtable
+# 2. define the spec matrix. 
+# 
+case2_Z1Z2_spec <- matrix(c(rep(1,(nrow(case2_Z1Z2_tt)-1)),2,rep(0.5,(nrow(case2_Z1Z2_tt)-1)), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+case2_Z1Z2<-  jointDSM(tt = case2_Z1Z2_tt, spec =case2_Z1Z2_spec, ssrlist = ss_Z1Z2, relnb = 4)
+cat("case2_Z1Z2","\n")
+cat("\n")
+printDSM(case2_Z1Z2)
+```
+
+Encoding Control 1.
+```{r, label = DSM46,  echo = FALSE, warning=FALSE}
+cat("State Space Representation already defined","\n")
+#
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+#
+cat("Encoding of Ctrl1 in Z1 x Z2", "\n")
+cat("tt matrix of the relation Z1 != Z2","\n")
+cat("(Z1 = X1  and Z2 = X2 or X3) or (Z1 = X2  and  Z2 = X1 or X3) or (Z1 = X3  and  Z2 = X1 or X2).","\n")
+# The variables
+variables <- list(
+  Z1 =1:4,
+  Z2 = 1:4
+)
+# The Relation: 
+relation <- function(vals) {
+( ((vals$Z1 == 1) &  ((vals$Z2 == 1) | (vals$Z2 == 2) |  (vals$Z2 == 3)  ) )  | ((vals$Z1 == 2) &  ((vals$Z2 == 1) | (vals$Z2 == 2) | (vals$Z2 == 3)  ) ) | ((vals$Z1 == 3) &  ((vals$Z2 == 1) |  (vals$Z2 == 2) |  (vals$Z2 == 3) ) )) 
+}
+# Generate table
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+  cdtable <-cdTable(table, variables, row_Names = TRUE)
+#
+# 1. define the tt matrix case1_Z1Z2_tt, which encodes the subset S
+# 
+ctrl1_Z1Z2_tt <- cdtable
+# 2. define the spec matrix. 
+# 
+ctrl1_Z1Z2_spec <- matrix(c(rep(1,(nrow(ctrl1_Z1Z2_tt)-1)),2,rep(0.5,(nrow(ctrl1_Z1Z2_tt)-1)), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+ctrl1_Z1Z2<-  jointDSM(tt = ctrl1_Z1Z2_tt, spec =ctrl1_Z1Z2_spec, ssrlist = ss_Z1Z2, relnb = 5)
+cat("ctrl1_Z1Z2","\n")
+cat("\n")
+printDSM(ctrl1_Z1Z2)
+```
+
+Encoding Control 2.
+```{r, label = DSM47,  echo = FALSE, warning=FALSE}
+cat("State Space Representation already defined","\n")
+#
+cat("Search for 2 SNPs", "\n")
+cat("\n")
+#
+cat("Encoding of Ctrl1 in Z1 x Z2", "\n")
+cat("tt matrix of the relation Z1 != Z2","\n")
+cat("(Z1 = X1  and Z2 = X3 or X4) or ($Z1 = X3  and  Z2 = X1 or X4) or (Z1 = X4  and  Z2 = X1 or X3).","\n")
+# The variables
+variables <- list(
+  Z1 = 1:4,
+  Z2 = 1:4
+)
+# The Relation: 
+relation <- function(vals) {
+( ((vals$Z1 == 1) &  ((vals$Z2 == 1) | (vals$Z2 == 3) |  (vals$Z2 == 4)  ) )  | ((vals$Z1 == 3) &  ((vals$Z2 == 1) |  (vals$Z2 == 3) |  (vals$Z2 == 4)  ) ) | ((vals$Z1 == 4) &  ((vals$Z2 == 1) |  (vals$Z2 == 3)  |  (vals$Z2 == 4) ) )) 
+}
+# Generate table
+table <- btgen(variables, relation)
+#
+# put the table in complete disjunctive form
+# keep TRUE rows only
+  cdtable <-cdTable(table, variables, row_Names = TRUE)
+#
+# 1. define the tt matrix case1_Z1Z2_tt, which encodes the subset S
+# 
+ctrl2_Z1Z2_tt <- cdtable
+# 2. define the spec matrix. 
+# 
+ctrl2_Z1Z2_spec <- matrix(c(rep(1,(nrow(ctrl2_Z1Z2_tt)-1)),2,rep(0.5,(nrow(ctrl2_Z1Z2_tt)-1)), 0.5), ncol = 2, dimnames = list(NULL, c("specnb", "mass")))
+# 3. Obtain Joint DSM
+ctrl2_Z1Z2<-  jointDSM(tt = ctrl2_Z1Z2_tt, spec =ctrl2_Z1Z2_spec, ssrlist = ss_Z1Z2, relnb = 6)
+cat("ctrl2_Z1Z2","\n")
+cat("\n")
+printDSM(ctrl2_Z1Z2)
+```
+
+### The hypergraph of the 2 SNP's search
+
+```{r, label = 'hg42', echo=FALSE, fig.show='hold', fig_caption: yes,  message=FALSE}
+if (requireNamespace("igraph", quietly = TRUE) ) {
+  library(igraph)
+  cat("Encode pieces of evidence and relations with an incidence matrix","\n")
+  N <- 2 # 2 variables
+  ev_X12 <- 1*1:N %in% case1_Z1Z2$infovar[,1]
+  ev_X23 <- 1*1:N %in% case2_Z1Z2$infovar[,1]
+  ev_X123 <- 1*1:N %in% ctrl1_Z1Z2$infovar[,1]
+  ev_X134 <- 1*1:N %in% ctrl2_Z1Z2$infovar[,1]
+ # R_XZ <- 1*1:N %in% rel_XZ$infovar[,1]
+  #
+  # the incidence matrix
+  gen_hgm <- matrix(c(ev_X12, ev_X23, ev_X123, ev_X134), ncol = 4, dimnames = list(c("Z1", "Z2"), c("ev_X12", "ev_X23", "ev_X123", "ev_X134")))
+  cat("The incidence matrix of the Hypergraph","\n")
+  print(gen_hgm)
+  #
+  cat("information on variables necessary for the Peeling algorithm","\n")
+  gen_vars1 <- c(rel_Z1Z2$valuenames)
+  gen_vars <- rbind(rel_Z1Z2$infovar)
+  gen_var_names <-names(gen_vars1)
+  rownames(gen_vars) <- gen_var_names
+  gen_rel_names <- c("case1_Z1Z2", "case2_Z1Z2", "ctrl1_Z1Z2", "ctrl2_Z1Z2")
+  #
+  # infos on relations
+  gen_data_names <- c("ev_X12", "ev_X23", "ev_X123", "ev_X134")
+  gen <- list(gen_hgm, gen_var_names, gen_data_names)
+  print(gen)
+  #
+  ## The graph structure of the problem
+  #
+  library(igraph)
+  gen_hg <- graph_from_biadjacency_matrix(incidence = gen_hgm, directed = FALSE, multiple = FALSE, weighted = NULL,add.names = NULL)
+  V(gen_hg)
+  # Show variables as circles, relations and evidence as rectangles
+ V(gen_hg)$shape <- c("circle", "crectangle")[V(gen_hg)$type+1]
+ V(gen_hg)$label.cex <- 0.6
+ V(gen_hg)$label.font <- 2
+  # render graph
+  plot(gen_hg, vertex.label = V(gen_hg)$name, vertex.size=(12+6*V(gen_hg)$type)*2,  sub="Example from genetics")
+  ##
+  #
+  cat("\n")
+}
+```
+
+As we can see, the state space of the four relations is the same $\prod(Z1, Z2)$. Hence we need only to call function DSC repeatedly to obtain the result. The utility function *mDSC* does this.
+
+```{r, label= DSC41, echo = FALSE, warning=FALSE}
+cat(" combination of the two cases and two controls", "\n")
+cat("\n")
+combine <- mDSC(dsm_names = gen_rel_names, verbose = TRUE)
+# printDSM(combine)
+cat("\n")
+cat("Show variable numbers","\n")
+cat("\n")
+combine$infovar
+"marginalization on Z2"
+Z2_result <- dproj(rel = combine, xnb = 1)
+printDSM(Z2_result)
+cat("\n")
+"marginalization on Z1"
+Z1_result <- dproj(rel = combine, xnb = 2)
+printDSM(Z1_result)
+```
+
+Since we have not used a constraint on the SNP's yet, we obtain the same result as section 2.1 - before normalization -, which was the result for one SNP only. 
+
+However, the result will change if we put a constraint on the relation between Z1 and Z2, to force the search for two different SNPs. This  will be done by adding following relation:
+
+ $(Z1 \ne Z2$, with mass = one.
+ 
+We have already encoded the description matrix of this relation into a joint DSM named *rel_Z1Z2*. We now combine this constraint with our preceding result and normalize.
+
+```{r, label= DSC42, echo = FALSE, warning=FALSE}
+cat(" combination of the result with the constraint", "\n")
+cat("\n")
+two_SNPs <- DSC(combine, rel_Z1Z2 )
+norm_two_SNPs <- dst::normalize(two_SNPs)
+printDSM(norm_two_SNPs)
+cat("\n")
+cat("Show variable numbers","\n")
+cat("\n")
+norm_two_SNPs$infovar
+"marginalization on Z2"
+Z2_result <- dproj(rel=norm_two_SNPs, xnb = 1)
+printDSM(Z2_result)
+cat("\n")
+"marginalization on Z1"
+Z1_result <- dproj(rel= norm_two_SNPs, xnb = 2)
+printDSM(Z1_result)
+```
+
+We can now do the Dempster-Shafer Analysis of our result for two SNPs
+
+```{r DSA_gen4, echo = FALSE, warning=FALSE}
+cat("Which SNPs?","\n")
+DSA(norm_two_SNPs)
+cat("\n")
+cat("probability distribution of SNPs","\n")
+PT(norm_two_SNPs)
+```
+As we can see, SNps couples (1,2), (1,3) and (2,3) are the most probable. The plausibility ratio of the subset {(1,2), (1,3), (2,3 } is the highest at 4.
+
