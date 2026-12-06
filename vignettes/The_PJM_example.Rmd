@@ -59,7 +59,7 @@ We use function DSC combine evidences using Dempster's Rule. Witness1 says a man
 ```{r Pooling2, echo = FALSE, warning=FALSE}
 # w_and_tall <- DSC(witness1_plus_singl, tall)
 w_and_tall <- DSC(witness1, tall)
-norm_w_and_tall <- normalize(w_and_tall)
+norm_w_and_tall <- dst::normalize(w_and_tall)
 result <- tabresul(norm_w_and_tall)
 cat("Combination of witnesses 1 and 2","\n")
 round(result$mbp, digits = 2)
@@ -85,7 +85,7 @@ girlfriend <- DSM(tt = matrix(c(0,1,1,1,1,1), ncol=3, byrow=TRUE), m= c(1, 0), s
 cat("Witness 3, the girlfriend clears Peter","\n")
 printDSM(girlfriend)
 girlfriend_w_and_tall <- DSC(norm_w_and_tall_plus_singl, girlfriend)
-norm_girlfriend_w_and_tall <- normalize(girlfriend_w_and_tall)
+norm_girlfriend_w_and_tall <- dst::normalize(girlfriend_w_and_tall)
 result <- tabresul(norm_girlfriend_w_and_tall)
 round(result$mbp, digits = 3)
 #
