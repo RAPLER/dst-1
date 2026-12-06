@@ -1,0 +1,292 @@
+---
+title: "Design-Based Estimation Example"
+author: "CB"
+date: "2026-01-18"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+devtools::load_all(".") # only used in place of dst when testing with R-devel
+knitr::opts_chunk$set(echo = FALSE)
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+```
+
+## Dempster-Shafer estimation of a proportion in a population with missing data
+
+Design-based estimation of the variance of the belief and plausibility functions
+
+### The Problem
+An auditor wants to verify the compliance of a list of 10,000 reimbursement amounts. Normally, there is a signature on the file authorizing the reimbursement.
+
+Three situations are possible:
+
+1. The reimbursement authorization is signed; the transaction is compliant.
+
+2. The reimbursement authorization is not signed; the transaction is non-compliant.
+
+3. The reimbursement authorization is missing. A decision cannot be made for this transaction.
+
+Using a sample, the auditor wants to estimate the proportion of transactions for which the reimbursement authorization is not signed, and its variance.
+
+We take a design-based approach which assumes the population  values are fixed. Randomness is the result of the sampling design used for the selection of population units only.
+
+### The list of cases of reimbursement (population)
+
+Note: This example uses a fictitious population *U* of 10,000 units. Each unit has been classified into one of three possible states: compliant, non-compliant, or unverifiable (due to missing documentation). Since the population is fully known, the estimates can be compared with the actual values.
+
+Let $U = \{1,2,…,k,…, N\}$ be the list of refund transactions. If there were no missing data, the population would be divided into two disjoint subsets: $U_1$, the compliant transactions, and $U_2$, the non-compliant transactions. We wish to estimate the proportion of non-compliant transactions, $p_{U_2}$.
+
+We need only to describe the transactions by a binary constraint:
+
+$c_k = 0, k \in U_1\ c_k = 1, k \in U_2$.
+
+Thus $p_{U_2} = \frac{\Sigma_{U} c_k} {N}$.
+
+The point estimator of the proportion of non-compliant transactions is simply $n_c/n$, where $n_c$ is the number of transactions meeting the desired criterion and *n* is the sample size.
+
+```{r Population_Simulation}
+# Cette partie cachée
+#
+# Simulation Multinomiale M(0.6,0.3, 0.1)
+# On créée une liste fictive de transactions. On détermine un résultat pour toute la liste. 
+#
+# "Book" population fictive de 10 000 transactions
+set.seed(1)
+Book <- rmultinom(10000, size = 1, prob = c(0.6,0.3,0.1))
+# # Check population totals
+zBook_tot <- apply(Book,1,sum)
+# [1] 6014 2959 1027
+# Check population proportions
+zBook_p <- apply(Book,1,sum)/sum(apply(Book,1,sum))
+# [1] 0.6014 0.2959 0.1027
+#
+### Fin population fictive}
+```
+
+### Sampling plan SI (Simple Independent without replacement)
+
+A sample of fixed-size *n* is drawn from the population *U*. The sampling plan is simple, without replacement (SI). The probability of selecting a sample $\{s\subseteq U\}$ is $p(s) = 1/C^n_N$.
+
+The probability of including transaction *k* in the sample is $p(k \in s) = \pi_k = n/N$.
+
+The probability of including transactions *k* and *l* in the sample is $p(k, l \in s) = \pi_{kl} = \frac{n(n-1)}{N(N-1)}$.
+
+The sample obtained is a labeled dataset $d_s = \{(k, c_k); k \in s\}$.
+
+
+Goal: Estimate the proportion $p_2$ of non-compliant documents of the finite population *U*.
+
+let $c_k = 0, k \in U_1\\ c_k = 1, k \in U_2$.
+
+the design-unbiased estimator of $p_{U_2}$ is
+
+$\hat{p_2}= \frac{\Sigma_s c_k/\pi_h} {\Sigma_{s}1/\pi_k} \\ = \frac{\Sigma_sc_k} {n}$,
+
+with estimated variance
+
+$\hat{V}(\hat{p}) = \frac {N-n} {N}.\frac{\hat{p_2}.(1-\hat{p_2})}{n-1}$.
+
+*******rendu là
+### Échantillon obtenu 
+
+The sample was drawn and the 40 transactions were analyzed. Missing data was discovered. Thus, the population *U* is divided into 3 subpopulations: $U = U_1 \cup U_2 \cup U3$.
+
+The distribution of transactions is as follows:
+
+```{r Random_sample}
+# Take random sample
+# method = SI
+# Sample of size n = 40, without replacemment
+set.seed(1)
+s1_labels <- sample(1:ncol(Book), size = 40, replace = FALSE)
+# The column numbers are the labels
+s1 <- Book[,s1_labels]
+colnames(s1) <- s1_labels
+rownames(s1) <- c("compliant", "not-compliant", "missing_info")
+# number of cases by type
+cat(c("Numbers","\n") )
+apply(s1,1,sum)
+# 1] 24 11  5
+# 
+# proportion
+cat(c("Proportions","\n") )
+apply(s1,1,sum)/sum(s1)
+# 0.600         0.275         0.125
+```
+
+Il y a des données manquantes. Ainsi, on ne peut pas estimer la proportion de transactions non conformes sans faire d'hypothèses supplémentaires ou faire de l'imputation.
+
+On va sortir des méthodes classiques et utiliser la théorie de Dempster-Shafer. On va utiliser les données telles quelles, sans faire d'autres hypothèses ni imputation. On va montrer comment on obtient des estimateurs de bel  et pl à partir des  estimateurs des sous-populations de U. On va examiner les propriétés de ces estimateurs.
+
+L'échantillon a été tiré d'une population *U* composée de 3 sous-populations, et non deux, comme on pensait. On établit une relation de compatibilité entre la population observable *U* et la population non observable $X = X_1 \cup X_2$. 
+
+Après analyse par le vérificateur, chaque transaction *k* de l'échantillon est est classée dans un des 3 états possibles:
+
+a) conforme, 
+b) non-conforme, 
+c) donnée manquante.
+
+$c_k = (a,b,c), \\a, b, c = 0, 1, \\a+b+c = 1.$ 
+
+Si la signature est présente, la transaction k appartient à la  sous-population des transactions conformes $X_1$: 
+
+$c_k =(1,0,0) \to k \in X_1$.
+
+Si la signature est absente, la transaction k appartient à la  sous-population des transactions non-conformes $X_2$: 
+
+$c_k =(0,1, 0) \to k \in X_2$
+
+Si le document est manquant, la transaction k appartient à $X_1 \cup X_2$, on ne sait pas: 
+
+$c_k =(0,0,1) \to k \in X$.
+
+Ainsi,
+$m(X_2) =p_{U_2}= \frac{\Sigma_{U2} c_k} {N_2}$ et
+
+$bel(X_2) = m(X_2)$, puisque $X_2$ est un singleton.
+
+De la même manière, 
+$pl(X_2) =p_{U_2}+p_{U_3}$.
+
+$p_{U_2}$ est inconnue, à moins de vérifier la liste complète. 
+
+$p_{U_3}$ ne peut être évaluée (documents manquants).
+
+On se sert de l'échantillon $s_n \subset U$ pour estimer ces quantités et obenir $\hat{bel(X_2)}$ et $\hat{plau(X_2)}$.
+
+### Estimation
+
+#### Estimation des masses transférées de U vers X.
+
+La relation de compatibilité entre *U* et *X* nous fournit les estimateurs des masses allouées au sous-ensemble $X_2$ et à *X*:
+
+1. une masse transférée de U vers $X_2$:
+
+$\hat{m(X_2)}= \hat{p_2} = \frac{\Sigma_{s_{U_2}} c_k/\pi_k} {\Sigma_{s}c_k/\pi_k}$.
+
+2. une masse transférée de U vers X:
+
+let $s_{U_3}$ the part of the sample with units $k \in U_3$.
+nous obtenons un estimateur de la masse allouée à *X*
+
+$\hat{m(X)}= \hat{p_3} = \frac{\Sigma_{s_{U_3}} c_k/\pi_k} {\Sigma_{s}c_k/\pi_k}$
+
+```{r X_mass_Estimates}
+# use dst
+# library(dst)
+#
+# State space representation
+pqr <-  apply(s1,1,sum)/ncol(s1)
+SS_book <- SSR(varnames = "remb", idvar = 1, size = 2, cnames = c("comp", "not-comp"))
+audit <- DSM(tt=matrix(c(1,0,0,1,1,1), ncol=2, byrow = TRUE), m = pqr, ssr = SS_book)
+cat(c("DS Model for X", "\n"))
+printDSM(audit) # OK
+```
+
+3. Estimation de $bel(X_2)$
+
+$\hat{bel(X_2)} = \hat{m(X_2)}$, puisque $X_2$ est un singleton.
+
+4.  Estimation de $pl(X_2)$
+
+$\hat{pl(X_2)} = \hat{m(X_2)} + \hat{m(X)}$.
+
+```{r SI_bel_plau_estimates}
+# use dst
+# library(dst)
+cat(c("belief and plausibility estimates","\n"))
+DSA(audit)
+```
+### 5. les erreur-type 
+Estimated variance of $\hat{bel(X_2)}$
+
+$\hat{V}\hat{bel}(X_2)=\hat{V}(\hat{p}) = \frac {N-n} {N}.\frac{\hat{p_2}.(1-\hat{p_2})}{n-1}$.
+
+In the same way, we can compute $\hat{V}\hat{pl}(X_2)$.
+
+Let $p=p_2+p_3$
+
+$\hat{p} = (n_2+n_3)/n =\hat{p_2}+\hat{p_3}$
+
+$\hat{V}\hat{pl}(X_2)=\hat{V}(\hat{p}) = \frac {N-n} {N}.\frac{\hat{p}.(1-\hat{p})}{n-1}$.
+
+```{r SI_std_error}
+# use dst
+# library(dst)
+cat(c("std error of bel(X_2", "\n"))
+Npop <- ncol(Book)
+nsamp<- ncol(s1)
+belx <- audit$spec[2,2]
+v_bel <- (Npop-nsamp)*belx*(1-belx)/(Npop*(nsamp-1))
+se_bel <- v_bel^0.5
+se_bel
+#
+# vector computation OK
+m <- audit$spec[,2]
+v_vec <- cbind(Npop-nsamp, m*(1-m), Npop*(nsamp-1) )
+v_vec <- v_vec[,1]*v_vec[,2]/v_vec[,3]
+se_vec <- v_vec^0.5 #OK
+print(se_vec)
+#
+# # OK se(p2+p3) = se(p1)
+cat(c("std error of pl(X_2", "\n")) 
+plx <- audit$spec[2,2]+ audit$spec[3,2]
+v_pl <- (Npop-nsamp)*plx*(1-plx)/(Npop*(nsamp-1))
+se_plx <- v_pl^0.5
+se_plx
+```
+### 6. Les intervalles de confiance
+
+Nous donnons un intervalle comme estimation de $p_{X_2}$.
+La borne inférieure est celle pour bel. La borne supérieure est celle de pl.
+
+```{r SI_Confidence_interval}
+cat(c(" 95 % confidence interval for p_2","\n") )
+t_975 <- qt(.975, df = 39)
+binf <- belx-t_975*se_bel
+bsup <-  plx+t_975*se_plx
+print(c(binf,bsup) )
+```
+Nous proposons l,estimateur suivant pour $p_{X_2}$
+**** corriger eq
+$\hat{p_{X_2}} = \hat{bel}(X_2) -2 \cdot \hat{V}\hat{bel}(X_2)^{0.5} + (\hat{pl}(X_2) + 2 \cdot \hat{V}\hat{pl}(X_2)^{0.5})/2$
+
+```{r SI_DS_Estimator of p}
+cat(c(" Dempster-Shafer Estiamtor for p_2","\n") )
+est_p <- binf+(bsup-binf)/2
+print(c(est_p) )
+```
+
+```{r TeachingSampling}
+# tirer un échantillon
+# population Book (3 x 10000)
+library(TeachingSampling, quietly = TRUE)
+# set.seed(1)
+N <- 10000
+n <- 40
+# # zs1_sel <- as.vector(S.SI(N, n, e=runif(N) ) ) # pointeurs des unités sélectionnées (1,0)
+# zs1_lab <- which(zs1_sel !=0)  # Numéro des unités sélectionnées
+# zs1 <- Book[,zs1_sel]
+# zz=Book[,zs1_lab]
+# all.equal(zs1,zz)
+# [1] TRUE
+# rownames(zs1) <- c("compliant", "not-compliant", "missing_info")
+#  zs1[,1:3]
+# 
+ # Estimation
+ est_ty <- E.SI(10000, 40,t(s1))
+ print(est_ty)
+ phat <- est_ty[1,]/N
+ print(phat)
+ # V(p) = V(ty/N^2)
+ se_phat <- est_ty[2,]/N
+ est_p_ty <- rbind(est_ty, phat, se_phat)
+ round(est_p_ty, digits= 8)
+ 
+```
+```{r SI_commonality}
+# use dst
+# library(dst)
+cat(c("Commonalities","\n") )
+commonality(audit$tt, audit$spec[,2])
+```
