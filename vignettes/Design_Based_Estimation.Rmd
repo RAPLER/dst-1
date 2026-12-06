@@ -6,7 +6,8 @@ output: html_document
 ---
 
 ```{r setup, include=FALSE}
-devtools::load_all(".") # only used in place of dst when testing with R-devel
+# devtools::load_all(".") # only used in place of dst when testing with R-devel
+library(dst)
 knitr::opts_chunk$set(echo = FALSE)
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 ```
