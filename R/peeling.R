@@ -1,13 +1,13 @@
 #' The peeling algorithm
 #'
 #'An implementation of the peeling algorithm based on its description in terms of hypergraphs by R. Almond [1989].\cr
-#' @details The peeling algorithm works on an undirected graph. Nodes of the graph (variables) are removed one by one until only the variable of interest remains. An order of elimination (peeling) of the variables must be chosen by the user. No algorithm is provided for that matter. At each step, a procedure of extension is applied to the bca's to merge, and marginalization is applied to eliminate a variable. The marginalization has the effect to integrate in the remaining nodes the information of the eliminated variable.
+#' @details The peeling algorithm works on an undirected graph. Nodes of the graph (variables) are removed one by one until only the variable of interest remains. An order of elimination (peeling) of the variables must be chosen by the user. No algorithm is provided for that matter. At each step, a procedure of extension is applied to the DSM's to merge, and marginalization is applied to eliminate a variable. The marginalization has the effect to integrate in the remaining nodes the information of the eliminated variable.
 #' @param vars_def A list of variables and their possible values. Concatenate the valuenames parameter of all the variables of the hypergraph to obtain this list.
-#' @param hgm The incidence matrix of the hypergraph (bipartite graph), which is the  description of the relations between the variables. The variables are the nodes of the hypergraph, and the relations are the edges. Each column describes a relation between the variables by a (0,1) vector. A "1" indicates that a variable belongs to the relation and a "0" not. This matrix must have row and column names. These names are used to show the graph eventually. They need not be the same as variables and relations names of the set of bca's to be analyzed. Use short names to obtain a clear graph.
-#' @param hg_rel_names The names of the relations, which are objects of class "bcaspec".
+#' @param hgm The incidence matrix of the hypergraph (bipartite graph), which is the  description of the relations between the variables. The variables are the nodes of the hypergraph, and the relations are the edges. Each column describes a relation between the variables by a (0,1) vector. A "1" indicates that a variable belongs to the relation and a "0" not. This matrix must have row and column names. These names are used to show the graph eventually. They need not be the same as variables and relations names of the set of DSM's to be analyzed. Use short names to obtain a clear graph.
+#' @param hg_rel_names The names of the relations, which are objects of class "DSMspec".
 #' @param elim_order The order of elimination of the variables. A vector of length \code{nrow(hgm)}. Variables are identified by numbers. The first number gives the first variable to eliminate. The variable of interest comes last.
 #' @param verbose = TRUE: print steps on the console. Default = FALSE.
-#' @return A bca class object.
+#' @return A DSM class object.
 #' @author Claude Boivin
 #' @export
 #' @references \itemize{
@@ -17,13 +17,13 @@
 #' # Zadeh's Example
 #' # 1. Defining variables and relations 
 #' # (for details, see vignette: Zadeh_Example)
-#' e1 <- bca(tt = matrix(c(1,0,0,1,1,1), ncol = 2, byrow = TRUE),
+#' e1 <- DSM(tt = matrix(c(1,0,0,1,1,1), ncol = 2, byrow = TRUE),
 #'  m = c(0.99, 0.01, 0), cnames = c("M", "T"), 
 #'  varnames = "D1", idvar = 1)
-#' e2 <- bca(tt = matrix(c(1,0,0,1,1,1), ncol = 2, byrow = TRUE),
+#' e2 <- DSM(tt = matrix(c(1,0,0,1,1,1), ncol = 2, byrow = TRUE),
 #' m = c(0.99, 0.01, 0), cnames = c("C", "T"), 
 #' varnames = "D2", idvar = 2)
-#' p_diag <- bca(tt = matrix(c(1,1,1), ncol = 3, byrow = TRUE), 
+#' p_diag <- DSM(tt = matrix(c(1,1,1), ncol = 3, byrow = TRUE), 
 #' m = 1, cnames = c("M", "T", "C"), 
 #' varnames = "D", idvar = 3)
 #' # Defining the relation between the variables
@@ -38,7 +38,7 @@
 #' # Variables numbers and dimension of their frame
 #' info_r1 <- matrix(c(1:3, 2,2,3), ncol = 2, dimnames = list(NULL, c("varnb", "size")) )
 #' #  The relation between e1, e2 and a patient p
-#' r1 <- bcaRel(tt = tt_r1, spec = spec_r1, infovar = info_r1,
+#' r1 <- jointDSM(tt = tt_r1, spec = spec_r1, infovar = info_r1,
 #'  varnames = c("D1", "D2", "D"), relnb = 1)
 #' 
 #' # 2. Setting the incidence matrix of the grapph
@@ -51,7 +51,7 @@
 #' # 3. Setting the names of the variables and their frame of discernment
 #' meddiag_vars1 <- c(e1$valuenames, e2$valuenames, p_diag$valuenames)
 #'
-#' # 4. Names of bca specifications (evidence and relations)
+#' # 4. Names of DSM specifications (evidence and relations)
 #' meddiag_rel_names <- c("e1", "e2", "r1")
 #' 
 #' # 5. Order of elimination of variables
@@ -105,7 +105,6 @@ peeling <- function ( vars_def, hgm, hg_rel_names, elim_order, verbose = FALSE) 
     }
   var_to_elim <- rownames(hgm)[ordelim] 
   #
-  #
   # 4. LOOP 1: Variable Elimination
   # 
   if ( verbose == TRUE ) {
@@ -145,7 +144,7 @@ peeling <- function ( vars_def, hgm, hg_rel_names, elim_order, verbose = FALSE) 
    #
    #  4.2. extend the relations before combining them
    #  making an empty reference relation with mass(frame) = 1 and
-   # extending a bca to it.
+   # extending a DSM to it.
    # A: construct the tt matrix
    init_tt <- matrix(rep(1,sum(infovar[,2])),nrow = 1)
   colnames(init_tt) <- nameCols(valuenames = infovalues, size = infovar[,2])
@@ -156,7 +155,7 @@ peeling <- function ( vars_def, hgm, hg_rel_names, elim_order, verbose = FALSE) 
    init_info <- matrix(as.vector(infovar), ncol = 2,
                        dimnames = list(NULL, c("varnb", "size")) )
    # D: the relation
-   relRef <- bcaRel(tt = init_tt, spec = init_spec,
+   relRef <- jointDSM(tt = init_tt, spec = init_spec,
             infovar = init_info, varnames = names(infovalues), relnb = 1+ncol(hgm))
    #
    # 4.3. LOOP 2: Extend all the relations containing the variable to eliminate and combine with Dempster's Rule
