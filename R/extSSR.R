@@ -27,7 +27,7 @@
   zcomp=lapply(X=1:length(colnames(x$tt)), FUN = function(X) {colnames(x$tt)[X] == lab})
   zcompSum =unlist(lapply(X=1:length(zcomp), FUN = function(X) {sum(zcomp[[X]]) } ) )
   if(sum(zcompSum) > 0 ) {
-    stop("One on more new labels already in the SSM. Labels cannot be reppeated.") 
+    stop("One on more new labels already in the SSR. Labels cannot be repeated.") 
   }
   #
   # 2. Computation

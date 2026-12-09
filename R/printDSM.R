@@ -20,7 +20,7 @@
 #' printDSM(y, remove = TRUE)
 #' x <- DSM(tt=matrix(c(0,1,1,1,1,0,1,1,1),nrow = 3, 
 #' byrow = TRUE), m = c(0.2,0.5, 0.3),
-#' cnames = c("a", "b", "c"), idvar = 1, method = "ezt-m")
+#' cnames = c("a", "b", "c"), idvar = 1)
 #' printDSM(x)
 printDSM <- function(x, remove = FALSE) {
   .Deprecated("printDSM", msg = "printDSM is the new function name for the bcaPrint function.", old = "bcaPrint")
@@ -30,15 +30,13 @@ printDSM <- function(x, remove = FALSE) {
   #
   # Input check. 
   # x must be a DSM specification
-  if (inherits(x, c("DSMspec", "DSMspec")) == FALSE)  {
+  if (inherits(x, c("bcaspec", "DSMspec")) == FALSE)  {
     stop("Input argument not of class DSMspec.")
   }
   # x must have tt and spec
   if (is.null(x$tt) || is.null(x$spec)) {
     if (!is.null (x$qq)) {
       # rebuild tt and spec
-      # recover mass vector
-      mx <- mFromQQ(x$qq, x$infovar[1,2], x$valuenames[[1]], method = "emt-m")
       # recover tt
       tx <- (ttmatrixFromQQ(x$qq,x$infovar[1,2],x$valuenames[[1]]))[mx >0,]
       specx <- matrix(c(1:nrow(tx),mx[mx>0]), ncol = 2 )
@@ -46,6 +44,8 @@ printDSM <- function(x, remove = FALSE) {
       colnames(specx) <- c("specnb", "mass")
       x$tt <- tx
       x$spec <- specx
+      # recover mass vector
+      mx <- mFromQQ(qq = x$qq, n= x$infovar[1,2], cnames =  x$valuenames[[1]], method = NULL, tt = x$tt)
       # End
     } else {
     stop("Missing tt or spec")

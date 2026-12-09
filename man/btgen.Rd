@@ -11,8 +11,6 @@ btgen(vars, relation_fn)
 \item{vars}{A list of variables with their values.}
 
 \item{relation_fn}{A function which works on the values of the variables and return a TRUE/FALSE result.}
-
-\item{row_Names}{Add roownames or not. Valuues = c(TRUE, FALSE). Default = FALSE.}
 }
 \value{
 The boolean table converted in complete disjunctive form. A row of ones is added at the bottom of the table for the frame.

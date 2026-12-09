@@ -27,10 +27,10 @@ truncateDSM <-function(x, seuil, use_ssnames = FALSE) {
   #
   .Deprecated("truncateDSM", msg = "truncateDSM is the new function name for the bcaTrunc function.", old = "bcaTrunc")
   ## 1. Checks
-  # 1.1. class bcaspec
+  # 1.1. class DSMspec or bcaspec
   #
-  if (inherits(x, "bcaspec") == FALSE) {
-    stop("Input not of class bcaspec.")
+  if (inherits(x, "DSMspec") == FALSE) {
+    stop("Input not of class DSMspec.")
   }
   #
   # 1.2. Check treshold value
@@ -146,7 +146,7 @@ truncateDSM <-function(x, seuil, use_ssnames = FALSE) {
     # 3. Construction of the result
     #
     y<-list(con = x$con, tt = tr_x, ssnames = x$ssnames, spec = spec , infovar = x$infovar, varnames = x$varnames, valuenames = x$valuenames, inforel = x$inforel) 
-    class(y) <- append(class(y), "bcaspec")
+    class(y) <- append(class(y), c("bcaspec", "DSMspec") )
     return(y)
   }
   if (use_ssnames == TRUE) {
@@ -216,7 +216,7 @@ truncateDSM <-function(x, seuil, use_ssnames = FALSE) {
     #
     # 3.5 Make the list of ssnames with their mass
     y<-list(con = x$con, tt = NULL, ssnames = znames, spec = zspec , infovar = x$infovar, varnames = x$varnames, valuenames = x$valuenames, inforel = x$inforel) 
-    class(y) <- append(class(y), "bcaspec")
+    class(y) <- append(class(y), c("bcaspec", "DSMspec") )
     return(y)
   }
 }

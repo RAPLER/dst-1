@@ -32,7 +32,7 @@ printDSM(y)
 printDSM(y, remove = TRUE)
 x <- DSM(tt=matrix(c(0,1,1,1,1,0,1,1,1),nrow = 3, 
 byrow = TRUE), m = c(0.2,0.5, 0.3),
-cnames = c("a", "b", "c"), idvar = 1, method = "ezt-m")
+cnames = c("a", "b", "c"), idvar = 1)
 printDSM(x)
 }
 \author{

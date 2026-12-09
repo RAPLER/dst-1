@@ -3,7 +3,6 @@
 #' 
 #' @param vars A list of variables with their values.
 #' @param relation_fn A function which works on the values of the variables and return a TRUE/FALSE result.
-#' @param row_Names Add roownames or not. Valuues = c(TRUE, FALSE). Default = FALSE.
 #' @return The boolean table converted in complete disjunctive form. A row of ones is added at the bottom of the table for the frame.
 #' @author Claude Boivin, AI generated
 #'  

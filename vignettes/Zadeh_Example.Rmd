@@ -57,7 +57,7 @@ printDSM(Expert2)
 # Combination of Expert 1 and Expert 2 using Dempster's rule
 cat("\r")
 cat("Combination of the two experts by Dempster's rule")
-Ze1e2 <- normalize(DSC(Expert1, Expert2, relnb = 1))
+Ze1e2 <- dst::normalize(DSC(Expert1, Expert2, relnb = 1))
 zz <- tabresul(Ze1e2)
 format(as.data.frame(zz$mbp), digits=2)
 ```

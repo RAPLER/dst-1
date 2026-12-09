@@ -36,8 +36,8 @@ wr_rel <- list(tt = wr_tt, con = 0.16, spec=wr_spec,
   infovar = wr_infovar, varnames = c("Roadworks","Rain"),
   valuenames = list( RdWorks = c("Wy", "Wn"), Rain=c("Ry", "Rn") ))
 class(wr_rel) <- "DSMspec"
-DSMprint(dproj(wr_rel, xnb = 5))
-DSMprint(dproj(wr_rel, xnb = 4))
+printDSM(dproj(wr_rel, xnb = 5))
+printDSM(dproj(wr_rel, xnb = 4))
  
 }
 \author{

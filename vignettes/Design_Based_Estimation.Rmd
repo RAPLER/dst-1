@@ -2,7 +2,11 @@
 title: "Design-Based Estimation Example"
 author: "CB"
 date: "2026-01-18"
-output: html_document
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Design Based Estimation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
@@ -258,10 +262,11 @@ est_p <- binf+(bsup-binf)/2
 print(c(est_p) )
 ```
 
-```{r TeachingSampling}
+```{r, label = TeachingSampling, echo = FALSE, warning=FALSE}
 # tirer un échantillon
 # population Book (3 x 10000)
-library(TeachingSampling, quietly = TRUE)
+if (requireNamespace("TeachingSampling", quietly = TRUE) ) {
+  library(TeachingSampling)
 # set.seed(1)
 N <- 10000
 n <- 40
@@ -283,8 +288,9 @@ n <- 40
  se_phat <- est_ty[2,]/N
  est_p_ty <- rbind(est_ty, phat, se_phat)
  round(est_p_ty, digits= 8)
- 
+} 
 ```
+
 ```{r SI_commonality}
 # use dst
 # library(dst)
